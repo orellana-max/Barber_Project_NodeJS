@@ -1,12 +1,8 @@
 // src/controllers/turnosController.js
-// Importamos los modelos para poder consultar la base de datos
-const Turno = require('../models/Turno');
-const Barbero = require('../models/Barbero');
-const Servicio = require('../models/Servicio');
-const { validarFechaTurno } = require('../utils/validadorFecha');
-
+const { Op } = require('sequelize');
+const { Turno, Staff, Servicio } = require('../models/asociaciones');
 const esIdValido = require('../utils/validarIdNumerico');
-
+const { validarFechaTurno } = require('../utils/validadorFecha');
 
 //----------------------------------//
 // --- MÉTODOS DEL CONTROLADOR ---  //
@@ -17,7 +13,7 @@ const obtenerTurnos = async (req, res) => {
     try {
         const listaTurnos = await Turno.findAll({
             include: [
-                { model: Barbero, as: 'barbero' },
+                { model: Staff, as: 'barbero' },
                 { model: Servicio, as: 'servicio' }
             ]
         });
@@ -28,15 +24,14 @@ const obtenerTurnos = async (req, res) => {
     }
 };
 
-// GET /turnos/:id - Obtener un único turno con sus relaciones cruzadas
+// GET /turnos/:id - Obtener un único turno por ID
 const obtenerTurnoPorId = async (req, res) => {
-    // ¡Ya viene validado y convertido desde el middleware!
     const id = req.idNumerico;
 
     try {
         const turno = await Turno.findByPk(id, {
             include: [
-                { model: Barbero, as: 'barbero' },
+                { model: Staff, as: 'barbero' },
                 { model: Servicio, as: 'servicio' }
             ]
         });
@@ -45,30 +40,30 @@ const obtenerTurnoPorId = async (req, res) => {
             return res.status(404).json({ error: `No se encontró ningún turno con el ID ${id}.` });
         }
 
-        res.json(turno.toJSON());
+        res.json(turno);
     } catch (error) {
         console.error('Error al obtener el turno por ID:', error);
         res.status(500).json({ error: 'Error interno del servidor al consultar el turno.' });
     }
 };
 
-// POST /turnos
+// POST /turnos - Registrar un nuevo turno
 const crearTurno = async (req, res) => {
-    // 1. Recibimos los datos del cuerpo de la petición (body)
     const { cliente, fecha_hora, barbero_id, servicio_id } = req.body;
 
-    // 2. Primera capa de defensa: Validaciones de campos obligatorios en JS
-    if (!cliente || cliente.trim() === '') {
-        return res.status(400).json({ error: 'El nombre del cliente es obligatorio.' });
+    // Saneamiento de entrada
+    const clienteLimpio = cliente ? cliente.trim() : '';
+
+    // Validaciones de formato iniciales
+    if (!clienteLimpio) {
+        return res.status(400).json({ error: 'El nombre del cliente es obligatorio y no puede estar vacío.' });
     }
 
-    // NUEVA VALIDACIÓN MODULARIZADA DE FECHA
     const validacionFecha = validarFechaTurno(fecha_hora);
     if (!validacionFecha.valido) {
         return res.status(400).json({ error: validacionFecha.error });
     }
 
-    // Validaciones de IDs de relaciones
     if (!esIdValido(barbero_id)) {
         return res.status(400).json({ error: 'Se requiere un ID de barbero válido.' });
     }
@@ -77,72 +72,139 @@ const crearTurno = async (req, res) => {
         return res.status(400).json({ error: 'Se requiere un ID de servicio válido.' });
     }
 
+    const barberoIdNum = Number(barbero_id);
+    const servicioIdNum = Number(servicio_id);
+
     try {
-        // 3. Segunda capa de defensa: Sequelize intenta insertar en MySQL.
-        // Si el barbero_id o servicio_id no existen, saltará al catch por las restricciones de FK.
-        const nuevoTurno = await Turno.create({
-            cliente: cliente.trim(),
-            fecha_hora,
-            barbero_id,
-            servicio_id
+        // 1. Validar que el staff exista Y sea barbero
+        const barberoValido = await Staff.findOne({
+            where: {
+                id: barberoIdNum,
+                es_barbero: true
+            }
         });
 
-        // 2. Lo volvemos a buscar incluyendo las relaciones para devolverlo completo
-        const turnoCompleto = await Turno.findByPk(nuevoTurno.id, {
+        if (!barberoValido) {
+            return res.status(400).json({
+                error: 'El ID provisto no pertenece a un barbero activo/válido.'
+            });
+        }
+
+        // 2. Validar que el servicio exista
+        const servicioValido = await Servicio.findByPk(servicioIdNum);
+        if (!servicioValido) {
+            return res.status(404).json({
+                error: 'El servicio seleccionado no existe en el sistema.'
+            });
+        }
+
+        // 3. Validación de solapamientos (Barbero u Ocupación de Cliente)
+        const conflicto = await Turno.findOne({
+            where: {
+                fecha_hora,
+                [Op.or]: [
+                    { barbero_id: barberoIdNum },
+                    { cliente: clienteLimpio }
+                ]
+            }
+        });
+
+        if (conflicto) {
+            if (conflicto.barbero_id === barberoIdNum) {
+                return res.status(409).json({
+                    error: 'El barbero ya tiene un turno asignado para esta fecha y hora.'
+                });
+            }
+
+            if (conflicto.cliente === clienteLimpio) {
+                return res.status(409).json({
+                    error: 'El cliente ya tiene un turno asignado para esta fecha y hora.'
+                });
+            }
+        }
+
+        // 4. Crear el registro
+        const nuevoTurno = await Turno.create({
+            cliente: clienteLimpio,
+            fecha_hora,
+            barbero_id: barberoIdNum,
+            servicio_id: servicioIdNum
+        });
+
+        // 5. Cargar relaciones asociadas para la respuesta
+        await nuevoTurno.reload({
             include: [
-                { model: Barbero, as: 'barbero' },
+                { model: Staff, as: 'barbero' },
                 { model: Servicio, as: 'servicio' }
             ]
         });
 
-        // 4. Respondemos con el turno creado y el estado HTTP 201 (Created)
         res.status(201).json({
             mensaje: '¡Turno agendado con éxito!',
-            turno: turnoCompleto.toJSON() // para corregir fecha desfasada
+            turno: nuevoTurno.toJSON()
         });
 
     } catch (error) {
         console.error('Error al crear el turno:', error);
-
-        // Si el error fue por integridad de llaves foráneas en la base de datos (Ej: id inexistente)
-        if (error.name === 'SequelizeForeignKeyConstraintError') {
-            return res.status(400).json({
-                error: 'No se puede crear el turno porque el barbero o el servicio seleccionados no existen.'
-            });
-        }
         res.status(500).json({ error: 'Error interno del servidor al registrar el turno.' });
     }
 };
 
-// PUT /turnos/:id - Actualizar turno y devolverlo con sus relaciones actualizadas
+// PUT /turnos/:id - Actualizar turno
 const actualizarTurno = async (req, res) => {
-    // ¡Ya viene validado y convertido desde el middleware!
     const id = req.idNumerico;
-
     const { cliente, fecha_hora, barbero_id, servicio_id } = req.body;
 
-    // 1. Validaciones de IDs de relaciones si es que vienen en el body para actualizarse
     if (barbero_id !== undefined && !esIdValido(barbero_id)) {
-        return res.status(400).json({ error: 'El ID de barbero provisto en el cuerpo no es válido.' });
+        return res.status(400).json({ error: 'El ID de barbero provisto no es válido.' });
     }
 
     if (servicio_id !== undefined && !esIdValido(servicio_id)) {
-        return res.status(400).json({ error: 'El ID de servicio provisto en el cuerpo no es válido.' });
+        return res.status(400).json({ error: 'El ID de servicio provisto no es válido.' });
     }
 
+    const barberoIdNum = barbero_id !== undefined ? Number(barbero_id) : undefined;
+    const servicioIdNum = servicio_id !== undefined ? Number(servicio_id) : undefined;
+
     try {
-        // 2. Buscar si el turno que quieren modificar realmente existe
         const turno = await Turno.findByPk(id);
         if (!turno) {
             return res.status(404).json({ error: `No se encontró ningún turno con el ID ${id} para actualizar.` });
         }
 
-        // 3. Validaciones de los datos entrantes (solo si fueron enviados en el body)
-        if (cliente !== undefined && cliente.trim() === '') {
-            return res.status(400).json({ error: 'Para modificar nombre del cliente, el nombre no puede quedar vacío.' });
+        // 1. Validar barbero si se intentó cambiar
+        if (barberoIdNum !== undefined) {
+            const barberoValido = await Staff.findOne({
+                where: {
+                    id: barberoIdNum,
+                    es_barbero: true
+                }
+            });
+
+            if (!barberoValido) {
+                return res.status(400).json({
+                    error: 'El ID provisto no pertenece a un barbero activo/válido.'
+                });
+            }
         }
 
-        // NUEVA VALIDACIÓN MODULARIZADA DE FECHA (Solo si viene en el body)
+        // 2. Validar servicio si se intentó cambiar
+        if (servicioIdNum !== undefined) {
+            const servicioValido = await Servicio.findByPk(servicioIdNum);
+            if (!servicioValido) {
+                return res.status(404).json({
+                    error: 'El servicio seleccionado no existe en el sistema.'
+                });
+            }
+        }
+
+        // Sanear el nombre del cliente si viene en el cuerpo
+        const clienteLimpio = cliente !== undefined ? cliente.trim() : undefined;
+        if (clienteLimpio !== undefined && clienteLimpio === '') {
+            return res.status(400).json({ error: 'Para modificar el nombre del cliente, este no puede estar vacío.' });
+        }
+
+        // Validar fecha si viene en el cuerpo
         if (fecha_hora !== undefined) {
             const validacionFecha = validarFechaTurno(fecha_hora);
             if (!validacionFecha.valido) {
@@ -150,55 +212,72 @@ const actualizarTurno = async (req, res) => {
             }
         }
 
+        const barberoAValidar = barberoIdNum ?? turno.barbero_id;
+        const fechaAValidar = fecha_hora ?? turno.fecha_hora;
+        const clienteAValidar = clienteLimpio ?? turno.cliente;
 
-        // 4. Actualizar los campos en el objeto de Sequelize
-        // Actualizar los campos usando asignación coalescente nula (solo si no son undefined/null)
-        turno.cliente = cliente?.trim() ?? turno.cliente;
+        // 3. Validar solapamientos
+        if (fecha_hora !== undefined || barbero_id !== undefined || cliente !== undefined) {
+            const conflicto = await Turno.findOne({
+                where: {
+                    fecha_hora: fechaAValidar,
+                    id: { [Op.ne]: id },
+                    [Op.or]: [
+                        { barbero_id: barberoAValidar },
+                        { cliente: clienteAValidar }
+                    ]
+                }
+            });
+
+            if (conflicto) {
+                if (conflicto.barbero_id === barberoAValidar) {
+                    return res.status(409).json({
+                        error: 'El barbero ya tiene un turno asignado para esa fecha y hora.'
+                    });
+                }
+                if (conflicto.cliente === clienteAValidar) {
+                    return res.status(409).json({
+                        error: 'El cliente ya tiene un turno asignado para esa fecha y hora.'
+                    });
+                }
+            }
+        }
+
+        // 4. Actualizar y guardar
+        turno.cliente = clienteLimpio ?? turno.cliente;
         turno.fecha_hora = fecha_hora ?? turno.fecha_hora;
-        turno.barbero_id = barbero_id ?? turno.barbero_id;
-        turno.servicio_id = servicio_id ?? turno.servicio_id;
+        turno.barbero_id = barberoIdNum ?? turno.barbero_id;
+        turno.servicio_id = servicioIdNum ?? turno.servicio_id;
 
-        // 5. Guardar los cambios en MySQL de forma segura
         await turno.save();
 
-        // Buscamos de nuevo con Eager Loading para retornar el objeto con relaciones actualizadas
-        const turnoActualizadoCompleto = await Turno.findByPk(id, {
+        // 5. Recargar relaciones para respuesta
+        await turno.reload({
             include: [
-                { model: Barbero, as: 'barbero' },
+                { model: Staff, as: 'barbero' },
                 { model: Servicio, as: 'servicio' }
             ]
         });
 
         res.json({
             mensaje: `¡Turno con ID ${id} actualizado con éxito!`,
-            turno: turnoActualizadoCompleto.toJSON()
+            turno: turno.toJSON()
         });
 
     } catch (error) {
         console.error('Error al actualizar el turno:', error);
-
-        // Volvemos a atajar errores de llaves foráneas por si ponen un barbero/servicio que no existe
-        if (error.name === 'SequelizeForeignKeyConstraintError') {
-            return res.status(400).json({
-                error: 'No se puede actualizar el turno porque el barbero o el servicio seleccionados no existen.'
-            });
-        }
-
         res.status(500).json({ error: 'Error interno del servidor al intentar actualizar el turno.' });
     }
 };
 
 // DELETE /turnos/:id
 const eliminarTurno = async (req, res) => {
-    // 1. Obtenemos el ID desde los parámetros de la URL (req.params)
-    // ¡Ya viene validado y convertido desde el middleware!
     const id = req.idNumerico;
 
     try {
-        // 3. Buscamos el turno incluyendo sus relaciones antes de borrarlo
         const turno = await Turno.findByPk(id, {
             include: [
-                { model: Barbero, as: 'barbero' },
+                { model: Staff, as: 'barbero' },
                 { model: Servicio, as: 'servicio' }
             ]
         });
@@ -207,14 +286,9 @@ const eliminarTurno = async (req, res) => {
             return res.status(404).json({ error: `No se encontró ningún turno con el ID ${id}.` });
         }
 
-        // 4. Si existe
-        // 4.1. Nos guardamos los datos completos estructurados en JSON
         const datosTurnoEliminado = turno.toJSON();
+        await turno.destroy();
 
-        // 4.2. Borramos el registro de la BD
-        await turno.destroy(); // O también: await Turno.destroy({ where: { id } });
-
-        // 5. Respondemos con éxito, enviando los datos del turno que fue eliminado
         res.json({
             mensaje: `¡Turno con ID ${id} cancelado con éxito!`,
             turno: datosTurnoEliminado
@@ -226,7 +300,6 @@ const eliminarTurno = async (req, res) => {
     }
 };
 
-// Exportamos todas las funciones para que las usen las rutas
 module.exports = {
     obtenerTurnoPorId,
     obtenerTurnos,

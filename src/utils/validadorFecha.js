@@ -25,13 +25,11 @@ const validarFechaTurno = (fecha_hora) => {
     if (isNaN(fechaParseada.getTime())) {
         return { valido: false, error: 'La fecha ingresada no es una fecha real del calendario.' };
     }
-
     // 4. Filtro de tiempo futuro (no turnos en el pasado)
     const ahora = new Date();
     if (fechaParseada < ahora) {
         return { valido: false, error: 'No se pueden agendar o modificar turnos con fechas pasadas.' };
     }
-
     // Si pasó todos los filtros
     return { valido: true };
 };

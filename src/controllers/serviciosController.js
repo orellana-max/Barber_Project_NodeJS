@@ -1,5 +1,5 @@
-const Servicio = require('../models/Servicio');
-
+// src/controllers/serviciosControllers
+const { Servicio } = require('../models/asociaciones');
 
 //----------------------------------//
 // --- MÉTODOS DEL CONTROLADOR ---  //
@@ -55,6 +55,9 @@ const crearServicio = async (req, res) => {
             precio: Number(precio)
         });
 
+        // 📌 Forzar a Sequelize a leerlo de la DB con las reglas de fecha configuradas
+        await nuevoServicio.reload();
+
         res.status(201).json({
             mensaje: '¡Servicio creado con éxito!',
             servicio: nuevoServicio
@@ -93,8 +96,10 @@ const actualizarServicio = async (req, res) => {
         servicio.precio = precio !== undefined ? Number(precio) : servicio.precio;
 
         await servicio.save();
+        // 📌 Forzar a Sequelize a leerlo de la DB con las reglas de fecha configuradas
+        await servicio.reload();
 
-        res.json({
+        return res.status(200).json({
             mensaje: `¡Servicio con ID ${id} actualizado con éxito!`,
             servicio
         });

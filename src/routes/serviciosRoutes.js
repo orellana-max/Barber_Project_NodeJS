@@ -1,8 +1,9 @@
 // src/routes/serviciosRoutes.js
 const express = require('express');
 const router = express.Router();
-const serviciosController = require('../controllers/serviciosController');
 const validarId = require('../middlewares/validarId');
+
+const serviciosController = require('../controllers/serviciosController');
 
 // Definición de rutas asociadas al controlador
 router.get('/', serviciosController.obtenerServicios);

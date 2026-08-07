@@ -1,8 +1,10 @@
+// src/routes/turnosRoutes.js
 const express = require('express');
 const router = express.Router();
+const validarId = require('../middlewares/validarId');
+
 // Importamos el controlador con sus funciones lógicas
 const turnosController = require('../controllers/turnosController');
-const validarId = require('../middlewares/validarId');
 
 
 // Definimos qué función se ejecuta en cada método y camino

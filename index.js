@@ -1,58 +1,24 @@
-const express = require('express');
-const app = express();
-const PORT = 3000;
+// Ruta: Barber_Project_NodeJS/index.js
+const app = require('./src/app');
 const sequelize = require('./src/database');
-const Barbero = require('./src/models/Barbero')
-const Servicio = require('./src/models/Servicio');
-const Turno = require('./src/models/Turno');
+const PORT = 3000;
 
-// Importamos el enrutador de turnos
-const turnosRoutes = require('./src/routes/turnosRoutes');
-const serviciosRoutes = require('./src/routes/serviciosRoutes');
-const barberosRoutes = require('./src/routes/barberosRoutes');
-
-// MIDDLEWARES
-app.use(express.json());
-
-// Middleware para capturar errores de JSON mal formado en el body
-app.use((err, req, res, next) => {
-    if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
-        return res.status(400).json({ 
-            error: 'El cuerpo de la petición (JSON) tiene un error de sintaxis y no pudo ser procesado.' 
-        });
-    }
-    next();
-});
-
-
-// ENDPOINTS DIRECTOS
-app.get('/', (req, res) => {
-    res.send('¡Bienvenidos a la API de la barberia FEEL FREE! 💈 Turnos Online');
-});
-
-
-// ENDPOINTS MODULARIZADOS
-// Al poner '/turnos', le decimos que todas las rutas dentro de turnosRoutes arrancan con /turnos
-app.use('/turnos', turnosRoutes);
-app.use('/servicios', serviciosRoutes);
-app.use('/barberos', barberosRoutes);
-
-
-
-// Función para probar la conexión a MySQL antes de arrancar todo
-async function probarConexion() {
+// Función para conectar, SINCRONIZAR tablas y encender el motor
+async function iniciarServidor() {
     try {
+        // 1. Probar credenciales
         await sequelize.authenticate();
-        console.log('⚡ ¡Conexión a MySQL (feelfree_db) establecida con éxito!');
+        console.log('⚡ ¡Conexión a MySQL establecida con éxito!');
+        // 2. Sincronizar modelos con la DB (Crea tablas y auditorías automáticamente)
+        await sequelize.sync({ alter: true }); // alter force
+        console.log('📊 Tablas e historial de auditoría sincronizados con la DB.');
+        // 3. Encender el servidor Express
+        app.listen(PORT, () => {
+            console.log(`🚀 Servidor corriendo con éxito en http://localhost:${PORT}`);
+        });
     } catch (error) {
-        console.error('❌ No se pudo conectar a la base de datos:', error.message);
+        console.error('❌ Error fatal al iniciar el sistema:', error.message);
     }
 }
 
-probarConexion();
-
-
-// ENCENDER EL MOTOR
-app.listen(PORT, () => {
-    console.log(`Servidor corriendo con éxito en http://localhost:${PORT}`);
-});
+iniciarServidor();
