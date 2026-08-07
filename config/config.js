@@ -1,3 +1,5 @@
+// Ruta: config/config.js
+
 require('dotenv').config(); // Carga variables de entorno si usás .env
 
 module.exports = {

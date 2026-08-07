@@ -1,3 +1,5 @@
+// Ruta: seeders/20260724000611-demo-staff.js
+
 'use strict';
 
 //  para correr el seeders : npx sequelize-cli db:seed:all --config config/config.js
@@ -56,69 +58,67 @@ module.exports = {
       updatedAt: new Date()
     }], {});
 
-    await queryInterface.bulkInsert('staff', [
-      {
-        nombre_completo: 'Matias Gimenez',
-        telefono: '1122334455',
-        dni: '44.111.001',
-        legajo: 'LEG-001',
-        fecha_nacimiento: '2000-07-15',
-        especialidad: 'Cortes Clasicos y Barba',
-        usuario_id: 1, // ⚠️ Asegurate de que este ID de usuario exista en la tabla 'usuarios'
-        es_barbero: true,
-        es_cajero: true,
-        es_admin: true,
-        createdAt: new Date(),
-        updatedAt: new Date()
-      },
-      {
-        nombre_completo: 'Marcela Orellana',
-        telefono: '1166778899',
-        dni: '37.444.002',
-        legajo: 'LEG-002',
-        fecha_nacimiento: '1992-10-16',
-        //especialidad: 'Colorimetria y Peinados',
-        usuario_id: 2,
-        es_barbero: false,
-        es_cajero: true,
-        es_admin: false,
-        createdAt: new Date(),
-        updatedAt: new Date()
-      },
-      {
-        nombre_completo: 'Benjamin Rodriguez ',
-        telefono: ' 11-6161-2525 ',
-        dni: '44.333.003 ',
-        legajo: 'LEG-003',
-        fecha_nacimiento: '2005-11-25',
-        especialidad: 'Colorimetria y Peinados',
-        usuario_id: 3,
-        es_barbero: true,
-        es_cajero: false,
-        es_admin: false,
-        createdAt: new Date(),
-        updatedAt: new Date()
-      }], {});
+    await queryInterface.bulkInsert('staff', [{
+      nombre_completo: 'Matias Gimenez',
+      telefono: '1122334455',
+      dni: '44.111.001',
+      legajo: 'LEG-001',
+      fecha_nacimiento: '2000-07-15',
+      especialidad: 'Cortes Clasicos y Barba',
+      usuario_id: 1, // ⚠️ Asegurate de que este ID de usuario exista en la tabla 'usuarios'
+      es_barbero: true,
+      es_cajero: true,
+      es_admin: true,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    },
+    {
+      nombre_completo: 'Marcela Orellana',
+      telefono: '1166778899',
+      dni: '37.444.002',
+      legajo: 'LEG-002',
+      fecha_nacimiento: '1992-10-16',
+      //especialidad: 'Colorimetria y Peinados',
+      usuario_id: 2,
+      es_barbero: false,
+      es_cajero: true,
+      es_admin: false,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    },
+    {
+      nombre_completo: 'Benjamin Rodriguez ',
+      telefono: ' 11-6161-2525 ',
+      dni: '44.333.003 ',
+      legajo: 'LEG-003',
+      fecha_nacimiento: '2005-11-25',
+      especialidad: 'Colorimetria y Peinados',
+      usuario_id: 3,
+      es_barbero: true,
+      es_cajero: false,
+      es_admin: false,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    }], {});
 
-    await queryInterface.bulkInsert('servicios', [
-      {
-        nombre: 'Corte Degrade',
-        precio: 15000,
-        createdAt: new Date(),
-        updatedAt: new Date()
-      },
-      {
-        nombre: 'Perfilado de Barba',
-        precio: 6000,
-        createdAt: new Date(),
-        updatedAt: new Date()
-      },
-      {
-        nombre: 'Corte y barba',
-        precio: 20000,
-        createdAt: new Date(),
-        updatedAt: new Date()
-      }], {});
+    await queryInterface.bulkInsert('servicios', [{
+      nombre: 'Corte Degrade',
+      precio: 15000,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    },
+    {
+      nombre: 'Perfilado de Barba',
+      precio: 6000,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    },
+    {
+      nombre: 'Corte y barba',
+      precio: 20000,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    }], {});
 
   },
 
