@@ -1,0 +1,314 @@
+/* ==========================================================================
+   RESET & VARIABLES GLOBALES
+   ========================================================================== */
+:root {
+    --bg-dark: #121214;
+    --bg-card: #1e1e24;
+    --bg-input: #2a2a32;
+    --accent-gold: #d4af37;
+    --accent-gold-hover: #b89628;
+    --text-main: #f0f0f5;
+    --text-muted: #a0a0b0;
+    --border-color: #333340;
+    --error-red: #ff5555;
+    --success-green: #50fa7b;
+    --font-family: 'Poppins', sans-serif;
+    --radius: 12px;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: var(--font-family);
+    background-color: var(--bg-dark);
+    color: var(--text-main);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+}
+
+/* ==========================================================================
+   HEADER
+   ========================================================================== */
+.header {
+    text-align: center;
+    margin-bottom: 30px;
+    margin-top: 10px;
+}
+
+.logo-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+}
+
+.barber-pole-icon {
+    font-size: 2.2rem;
+}
+
+.header h1 {
+    font-size: 2.5rem;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: var(--accent-gold);
+}
+
+.subtitle {
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-top: 4px;
+}
+
+/* ==========================================================================
+   CONTAINER & CARDS
+   ========================================================================== */
+.container {
+    width: 100%;
+    max-width: 900px;
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+}
+
+.card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    padding: 25px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.card h2 {
+    font-size: 1.3rem;
+    color: var(--text-main);
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--border-color);
+}
+
+/* ==========================================================================
+   SERVICIOS GRID & ITEMS
+   ========================================================================== */
+.servicios-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 15px;
+}
+
+.servicio-card-item {
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.servicio-card-item:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent-gold);
+}
+
+.servicio-nombre {
+    font-weight: 500;
+    font-size: 0.95rem;
+}
+
+.servicio-precio {
+    color: var(--accent-gold);
+    font-weight: 700;
+    font-size: 1.1rem;
+}
+
+.loading {
+    color: var(--text-muted);
+    font-style: italic;
+}
+
+/* ==========================================================================
+   FORMULARIO
+   ========================================================================== */
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+@media (max-width: 600px) {
+    .form-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.form-group label {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+input[type="text"],
+input[type="datetime-local"],
+select {
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-color);
+    color: var(--text-main);
+    padding: 12px 14px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+input[type="text"]:focus,
+input[type="datetime-local"]:focus,
+select:focus {
+    border-color: var(--accent-gold);
+    box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.2);
+}
+
+/* Selector en Firefox/Chrome */
+select option {
+    background-color: var(--bg-card);
+    color: var(--text-main);
+}
+
+/* ==========================================================================
+   BOTÓN Y ESTADOS
+   ========================================================================== */
+.btn-primary {
+    background-color: var(--accent-gold);
+    color: #121214;
+    font-weight: 700;
+    font-size: 1rem;
+    padding: 14px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.1s ease;
+    margin-top: 10px;
+}
+
+.btn-primary:hover {
+    background-color: var(--accent-gold-hover);
+}
+
+.btn-primary:active {
+    transform: scale(0.99);
+}
+
+.status-message {
+    margin-top: 15px;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    display: none;
+}
+
+.status-message.success {
+    display: block;
+    background-color: rgba(80, 250, 123, 0.1);
+    color: var(--success-green);
+    border: 1px solid var(--success-green);
+}
+
+.status-message.error {
+    display: block;
+    background-color: rgba(255, 85, 85, 0.1);
+    color: var(--error-red);
+    border: 1px solid var(--error-red);
+}
+
+/* ==========================================================================
+   TABLA DE TURNOS
+   ========================================================================== */
+.card-header-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    border-bottom: 2px solid var(--border-color);
+}
+
+.card-header-actions h2 {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+}
+
+.btn-secondary {
+    background-color: var(--bg-input);
+    color: var(--text-main);
+    border: 1px solid var(--border-color);
+    padding: 8px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: background-color 0.2s ease;
+}
+
+.btn-secondary:hover {
+    background-color: var(--border-color);
+}
+
+.table-responsive {
+    overflow-x: auto;
+}
+
+.tabla-turnos {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 0.9rem;
+}
+
+.tabla-turnos th,
+.tabla-turnos td {
+    padding: 12px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.tabla-turnos th {
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.btn-cancelar {
+    background-color: rgba(255, 85, 85, 0.15);
+    color: var(--error-red);
+    border: 1px solid var(--error-red);
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    transition: background-color 0.2s ease;
+}
+
+.btn-cancelar:hover {
+    background-color: var(--error-red);
+    color: #ffffff;
+}

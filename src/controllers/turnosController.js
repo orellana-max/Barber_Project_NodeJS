@@ -140,7 +140,7 @@ const crearTurno = async (req, res) => {
         });
 
         res.status(201).json({
-            mensaje: '¡Turno agendado con éxito!',
+            mensaje: `¡Turno agendado con éxito! para ${fecha_hora}`,
             turno: nuevoTurno.toJSON()
         });
 

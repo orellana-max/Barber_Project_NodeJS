@@ -49,11 +49,11 @@ describe('🧪 Pruebas de Integración: Endpoints /turnos', () => {
             telefono: '1166778899',
             dni: '37.444.002',
             legajo: 'LEG-002',
-            fecha_nacimiento: '1992-10-16',
+            fecha_nacimiento: '1993-11-16',
             usuario_id: usuarioRecepcion.id,
             es_barbero: false,
             es_cajero: true,
-            es_admin: false
+            es_admin: true
         });
 
         // 2. Crear Usuario y Staff que es barbero (id: 3)
@@ -103,17 +103,32 @@ describe('🧪 Pruebas de Integración: Endpoints /turnos', () => {
         // 3. Crear Servicios (id: 1, 2, 3)
         const servicio1 = await Servicio.create({
             nombre: 'Corte Degrade',
-            precio: 15000
+            precio: 20000
         });
 
         const servicio2 = await Servicio.create({
             nombre: 'Perfilado de Barba',
-            precio: 6000
+            precio: 17000
         });
 
         const servicio3 = await Servicio.create({
             nombre: 'Corte y barba',
-            precio: 20000
+            precio: 23000
+        });
+
+        const servicio4 = await Servicio.create({
+            nombre: 'Cejas',
+            precio: 7000
+        });
+
+        const servicio5 = await Servicio.create({
+            nombre: 'Global',
+            precio: 70000
+        });
+
+        const servicio6 = await Servicio.create({
+            nombre: 'Claritos',
+            precio: 60000
         });
         // #endregion
         
@@ -146,7 +161,7 @@ describe('🧪 Pruebas de Integración: Endpoints /turnos', () => {
                 });
 
             expect(res.statusCode).toBe(201);
-            expect(res.body).toHaveProperty('mensaje', '¡Turno agendado con éxito!');
+            expect(res.body).toHaveProperty('mensaje', `¡Turno agendado con éxito! para 2027-11-20 14:00`);
             expect(res.body.turno).toHaveProperty('id');
             expect(res.body.turno.cliente).toBe('Maximiliano Orellana');
             expect(res.body.turno.barbero.nombre_completo).toBe('Matias Gimenez');

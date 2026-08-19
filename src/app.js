@@ -1,17 +1,12 @@
 // Ruta: Barber_Project_NodeJS/src/app.js
 const express = require('express');
+const path = require('path');
 const app = express();
 
 // Importar asociaciones/relaciones
 require('./models/asociaciones');
 
-// IMPORTAR ENRUTADORES
-const staffRoutes = require('./routes/staffRoutes');
-const turnosRoutes = require('./routes/turnosRoutes');
-const serviciosRoutes = require('./routes/serviciosRoutes');
-const usuariosRoutes = require('./routes/usuariosRoutes');
-
-// MIDDLEWARES
+// 1. MIDDLEWARES DE PARSEO
 app.use(express.json());
 
 // Middleware capturador de JSON mal formado
@@ -24,15 +19,19 @@ app.use((err, req, res, next) => {
     next();
 });
 
-// ENDPOINTS DIRECTOS
-app.get('/', (req, res) => {
-    res.send('¡Bienvenidos a la API de la barberia FEEL FREE! 💈 Turnos Online');
-});
+// 2. ARCHIVOS ESTÁTICOS (Servirá el index.html de public)
+app.use(express.static(path.join(__dirname, '../public')));
 
-// ENDPOINTS MODULARIZADOS
-app.use('/turnos', turnosRoutes);
-app.use('/servicios', serviciosRoutes);
-app.use('/staff', staffRoutes);
+// 3. IMPORTAR ENRUTADORES
+const usuariosRoutes = require('./routes/usuariosRoutes');
+const staffRoutes = require('./routes/staffRoutes');
+const serviciosRoutes = require('./routes/serviciosRoutes');
+const turnosRoutes = require('./routes/turnosRoutes');
+
+// 4. ENDPOINTS MODULARIZADOS
 app.use('/usuarios', usuariosRoutes);
+app.use('/staff', staffRoutes);
+app.use('/servicios', serviciosRoutes);
+app.use('/turnos', turnosRoutes);
 
 module.exports = app;

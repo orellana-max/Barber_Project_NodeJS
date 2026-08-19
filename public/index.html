@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Barbería Feel Free - Gestión de Turnos</title>
+
+    <!-- Fuente Google Fonts (Poppins) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+
+    <link rel="stylesheet" href="./css/styles.css">
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="logo-container">
+            <span class="barber-pole-icon">💈</span>
+            <h1>FEEL FREE</h1>
+        </div>
+        <p class="subtitle">Barber Studio & Grooming</p>
+    </header>
+
+    <main class="container">
+
+        <!-- Sección 1: Servicios Disponibles -->
+        <section class="card">
+            <h2>✂️ Servicios Disponibles</h2>
+            <div id="lista-servicios" class="servicios-grid">
+                <p class="loading">Cargando catálogo de servicios...</p>
+            </div>
+        </section>
+
+        <!-- Sección 2: Agendar Turno -->
+        <section class="card">
+            <h2>📅 Agendar un Turno</h2>
+            <form id="form-turno" class="form">
+
+                <div class="form-group">
+                    <label for="cliente">Nombre y Apellido del Cliente</label>
+                    <input type="text" id="cliente" placeholder="Ej: Maximiliano Orellana" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="servicio">Servicio</label>
+                        <select id="servicio" required>
+                            <option value="">Seleccione un servicio...</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="barbero">Barbero</label>
+                        <select id="barbero" required>
+                            <option value="">Seleccione un barbero...</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="fecha_hora">Fecha y Hora (Solo horas en punto)</label>
+                    <input type="datetime-local" id="fecha_hora" required step="3600">
+                </div>
+
+                <button type="submit" class="btn-primary">Confirmar Reserva</button>
+            </form>
+
+            <div id="mensaje-respuesta" class="status-message"></div>
+        </section>
+
+        <!-- Sección 3: Turnos Agendados -->
+        <section class="card">
+            <div class="card-header-actions">
+                <h2>📅 Turnos Agendados</h2>
+                <button id="btn-recargar-turnos" class="btn-secondary">🔄 Actualizar</button>
+            </div>
+
+            <div class="table-responsive">
+                <table class="tabla-turnos">
+                    <thead>
+                        <tr>
+                            <th>Cliente</th>
+                            <th>Servicio</th>
+                            <th>Barbero</th>
+                            <th>Fecha y Hora</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-turnos-body">
+                        <tr>
+                            <td colspan="5" class="loading">Cargando turnos agendados...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <script src="./js/app.js"></script>
+</body>
+
+</html>
