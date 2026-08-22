@@ -43,7 +43,7 @@ const obtenerUsuarioPorId = async (req, res) => {
 const crearUsuario = async (req, res) => {
     try {
         const { email, password, rol } = req.body;
-
+        console.log('Datos recibidos para crear usuario:', req.body); // Debugging logcr
         if (!email || !password) {
             return res.status(400).json({ error: 'El email y la contraseña son obligatorios.' });
         }
@@ -55,7 +55,7 @@ const crearUsuario = async (req, res) => {
         const nuevoUsuario = await Usuario.create({
             email: email.toLowerCase().trim(),
             password_hash,
-            rol: rol || 'barbero' // Valor por defecto si no se especifica
+            rol: rol || 'cliente' // Valor por defecto si no se especifica
         });
 
         return res.status(201).json({

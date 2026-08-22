@@ -1,0 +1,44 @@
+// Use IntelliSense para saber los atributos posibles.
+// Mantenga el puntero para ver las descripciones de los existentes atributos.
+// Para más información, visite: https://go.microsoft.com/fwlink/?linkid=830387
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "1. Servidor Node.js (Backend)",
+            "type": "node",
+            "request": "launch",
+            "runtimeExecutable": "${workspaceFolder}/node_modules/.bin/nodemon",
+            "program": "${workspaceFolder}/index.js",
+            "restart": true,
+            "console": "integratedTerminal",
+            "internalConsoleOptions": "neverOpen",
+            "sourceMaps": true,
+            "resolveSourceMapLocations": [
+                "${workspaceFolder}/**",
+                "!**/node_modules/**"
+            ]
+        },
+        {
+            "name": "2. Navegador Chrome (Frontend)",
+            "type": "chrome",
+            "request": "launch",
+            "url": "http://localhost:3000",
+            "webRoot": "${workspaceFolder}/public",
+            "sourceMapPathOverrides": {
+                "webpack:///./*": "${webRoot}/*",
+                "http://localhost:3000/*": "${workspaceFolder}/*"
+            }
+        }
+    ],
+    "compounds": [
+        {
+            "name": "🚀 Fullstack (Frontend + Backend)",
+            "configurations": [
+                "1. Servidor Node.js (Backend)",
+                "2. Navegador Chrome (Frontend)"
+            ],
+            "stopAll": true
+        }
+    ]
+}

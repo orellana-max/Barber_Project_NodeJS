@@ -3,6 +3,14 @@ const request = require('supertest');
 const app = require('../src/app');
 const sequelize = require('../src/database');
 const { Usuario, Staff, Servicio, Turno } = require('../src/models/asociaciones');
+const bcrypt = require('bcryptjs'); // O require('bcryptjs') según la librería instalada
+
+// Hasheamos la contraseña antes de guardar
+const hashPassword = async (password) => {
+    const saltRounds = 10;
+    return await bcrypt.hash(password, saltRounds);
+}
+
 
 describe('🧪 Pruebas de Integración: Endpoints /turnos', () => {
 
@@ -20,7 +28,7 @@ describe('🧪 Pruebas de Integración: Endpoints /turnos', () => {
         // 1. Crear Usuario y Staff que SÍ es barbero (id: 1)
         const usuarioBarbero = await Usuario.create({
             email: 'mati.staff@feelfree.com',
-            password_hash: 'feelfree01',
+            password_hash: await hashPassword('user01'),
             rol: 'admin'
         });
 
@@ -40,7 +48,7 @@ describe('🧪 Pruebas de Integración: Endpoints /turnos', () => {
         // 2. Crear Usuario y Staff que NO es barbero (id: 2)
         const usuarioRecepcion = await Usuario.create({
             email: 'muna.staff@feelfree.com',
-            password_hash: 'feelfree02',
+            password_hash: await hashPassword('user02'),
             rol: 'cajero'
         });
 
@@ -59,7 +67,7 @@ describe('🧪 Pruebas de Integración: Endpoints /turnos', () => {
         // 2. Crear Usuario y Staff que es barbero (id: 3)
         const usuarioBarbero2 = await Usuario.create({
             email: 'benja.babero@feelfree.com',
-            password_hash: 'feelfree03',
+            password_hash: await hashPassword('user03'),
             rol: 'barbero'
         });
 
@@ -82,19 +90,19 @@ describe('🧪 Pruebas de Integración: Endpoints /turnos', () => {
         // 2.2 Crear usuarios de clientes (id: 3, 4, 5)
         await Usuario.create({
             email: 'cliente01@feelfree.com',
-            password_hash: 'cliente01',
+            password_hash: await hashPassword('cliente01'),
             rol: 'cliente'
         });
 
         await Usuario.create({
             email: 'cliente02@feelfree.com',
-            password_hash: 'cliente02',
+            password_hash: await hashPassword('cliente02'),
             rol: 'cliente'
         });
 
         await Usuario.create({
             email: 'cliente03@feelfree.com',
-            password_hash: 'cliente03',
+           password_hash: await hashPassword('cliente03'),
             rol: 'cliente'
         });
         // #endregion
@@ -131,9 +139,9 @@ describe('🧪 Pruebas de Integración: Endpoints /turnos', () => {
             precio: 60000
         });
         // #endregion
-        
+
         // #endregion
-       
+
         barberoValidoId = staffBarbero.id;
         barbero2ValidoId = staffBarbero2.id;
         staffNoBarberoId = staffNoBarbero.id;
