@@ -2,27 +2,27 @@
 const request = require('supertest');
 const app = require('../src/app');
 const sequelize = require('../src/database');
-const { Usuario, Staff, Servicio, Turno } = require('../src/models/asociaciones');
-const bcrypt = require('bcryptjs'); // O require('bcryptjs') según la librería instalada
+const { Usuario, Staff, Servicio, Turno, Cliente } = require('../src/models/asociaciones');
+const bcrypt = require('bcryptjs');
 
 // Hasheamos la contraseña antes de guardar
 const hashPassword = async (password) => {
     const saltRounds = 10;
     return await bcrypt.hash(password, saltRounds);
-}
-
+};
 
 describe('🧪 Pruebas de Integración: Endpoints /turnos', () => {
 
     let barberoValidoId;
+    let barbero2ValidoId;
     let staffNoBarberoId;
     let servicioValidoId;
+    let clienteValidoId;
+    let cliente2ValidoId;
 
     // Se ejecuta ANTES de todas las pruebas: resetea tablas y carga datos base
     beforeAll(async () => {
         await sequelize.sync({ force: true });
-
-        // #region Carga de datos base para pruebas
 
         // #region Crear Usuarios y Staff
         // 1. Crear Usuario y Staff que SÍ es barbero (id: 1)
@@ -64,7 +64,7 @@ describe('🧪 Pruebas de Integración: Endpoints /turnos', () => {
             es_admin: true
         });
 
-        // 2. Crear Usuario y Staff que es barbero (id: 3)
+        // 3. Crear Usuario y Staff que es barbero (id: 3)
         const usuarioBarbero2 = await Usuario.create({
             email: 'benja.babero@feelfree.com',
             password_hash: await hashPassword('user03'),
@@ -72,78 +72,97 @@ describe('🧪 Pruebas de Integración: Endpoints /turnos', () => {
         });
 
         const staffBarbero2 = await Staff.create({
-            nombre_completo: 'Benjamin Rodriguez ',
-            telefono: ' 11-6161-2525 ',
-            dni: '44.333.003 ',
+            nombre_completo: 'Benjamin Rodriguez',
+            telefono: '11-6161-2525',
+            dni: '44.333.003',
             legajo: 'LEG-003',
             fecha_nacimiento: '2005-11-25',
             especialidad: 'Colorimetria y Peinados',
             usuario_id: usuarioBarbero2.id,
             es_barbero: true,
             es_cajero: false,
-            es_admin: false,
+            es_admin: false
         });
-
         //#endregion
 
-        // #region Crear Usuarios de clientes
-        // 2.2 Crear usuarios de clientes (id: 3, 4, 5)
-        await Usuario.create({
+        // #region Crear Usuarios y Perfiles de Clientes
+        const usuarioCliente1 = await Usuario.create({
             email: 'cliente01@feelfree.com',
             password_hash: await hashPassword('cliente01'),
             rol: 'cliente'
         });
 
-        await Usuario.create({
+        const cliente1 = await Cliente.create({
+            nombre: 'Maximiliano',
+            apellido: 'Orellana',
+            telefono: '1122334455',
+            usuario_id: usuarioCliente1.id
+        });
+
+        const usuarioCliente2 = await Usuario.create({
             email: 'cliente02@feelfree.com',
             password_hash: await hashPassword('cliente02'),
             rol: 'cliente'
         });
 
-        await Usuario.create({
+        const cliente2 = await Cliente.create({
+            nombre: 'Carlos',
+            apellido: 'Lopez',
+            telefono: '1133445566',
+            usuario_id: usuarioCliente2.id
+        });
+
+        const usuarioCliente3 = await Usuario.create({
             email: 'cliente03@feelfree.com',
-           password_hash: await hashPassword('cliente03'),
+            password_hash: await hashPassword('cliente03'),
             rol: 'cliente'
+        });
+
+        await Cliente.create({
+            nombre: 'Pedro',
+            apellido: 'Gomez',
+            telefono: '1144556677',
+            usuario_id: usuarioCliente3.id
         });
         // #endregion
 
         // #region Crear Servicios
-        // 3. Crear Servicios (id: 1, 2, 3)
         const servicio1 = await Servicio.create({
             nombre: 'Corte Degrade',
             precio: 20000
         });
 
-        const servicio2 = await Servicio.create({
+        await Servicio.create({
             nombre: 'Perfilado de Barba',
             precio: 17000
         });
 
-        const servicio3 = await Servicio.create({
+        await Servicio.create({
             nombre: 'Corte y barba',
             precio: 23000
         });
 
-        const servicio4 = await Servicio.create({
+        await Servicio.create({
             nombre: 'Cejas',
             precio: 7000
         });
 
-        const servicio5 = await Servicio.create({
+        await Servicio.create({
             nombre: 'Global',
             precio: 70000
         });
 
-        const servicio6 = await Servicio.create({
+        await Servicio.create({
             nombre: 'Claritos',
             precio: 60000
         });
         // #endregion
 
-        // #endregion
 
         barberoValidoId = staffBarbero.id;
         barbero2ValidoId = staffBarbero2.id;
+        clienteValidoId = cliente1.id;
+        cliente2ValidoId = cliente2.id;
         staffNoBarberoId = staffNoBarbero.id;
         servicioValidoId = servicio1.id;
     });
@@ -162,7 +181,7 @@ describe('🧪 Pruebas de Integración: Endpoints /turnos', () => {
             const res = await request(app)
                 .post('/turnos')
                 .send({
-                    cliente: 'Maximiliano Orellana',
+                    cliente_id: clienteValidoId,
                     fecha_hora: '2027-11-20 14:00',
                     barbero_id: barberoValidoId,
                     servicio_id: servicioValidoId
@@ -171,7 +190,8 @@ describe('🧪 Pruebas de Integración: Endpoints /turnos', () => {
             expect(res.statusCode).toBe(201);
             expect(res.body).toHaveProperty('mensaje', `¡Turno agendado con éxito! para 2027-11-20 14:00`);
             expect(res.body.turno).toHaveProperty('id');
-            expect(res.body.turno.cliente).toBe('Maximiliano Orellana');
+            expect(res.body.turno.cliente.nombre).toBe('Maximiliano');
+            expect(res.body.turno.cliente.apellido).toBe('Orellana');
             expect(res.body.turno.barbero.nombre_completo).toBe('Matias Gimenez');
         });
 
@@ -179,7 +199,7 @@ describe('🧪 Pruebas de Integración: Endpoints /turnos', () => {
             const res = await request(app)
                 .post('/turnos')
                 .send({
-                    cliente: 'Juan Perez',
+                    cliente_id: clienteValidoId,
                     fecha_hora: '2027-11-20 15:00',
                     barbero_id: staffNoBarberoId, // Marcela Orellana (es_barbero: false)
                     servicio_id: servicioValidoId
@@ -193,7 +213,7 @@ describe('🧪 Pruebas de Integración: Endpoints /turnos', () => {
             const res = await request(app)
                 .post('/turnos')
                 .send({
-                    cliente: 'Pedro Gomez',
+                    cliente_id: clienteValidoId,
                     fecha_hora: '2027-11-20 16:00',
                     barbero_id: barberoValidoId,
                     servicio_id: 99999 // ID Inexistente
@@ -203,11 +223,25 @@ describe('🧪 Pruebas de Integración: Endpoints /turnos', () => {
             expect(res.body.error).toBe('El servicio seleccionado no existe en el sistema.');
         });
 
+        test('Debe rechazar si el cliente no existe (404 Not Found)', async () => {
+            const res = await request(app)
+                .post('/turnos')
+                .send({
+                    cliente_id: 99999, // Cliente inexistente
+                    fecha_hora: '2027-11-20 17:00',
+                    barbero_id: barberoValidoId,
+                    servicio_id: servicioValidoId
+                });
+
+            expect(res.statusCode).toBe(404);
+            expect(res.body.error).toBe('El cliente seleccionado no existe en el sistema.');
+        });
+
         test('Debe rechazar turnos con solapamiento de horario para el mismo barbero (409 Conflict)', async () => {
             const res = await request(app)
                 .post('/turnos')
                 .send({
-                    cliente: 'Carlos Lopez',
+                    cliente_id: cliente2ValidoId,
                     fecha_hora: '2027-11-20 14:00', // Mismo horario que la primera prueba
                     barbero_id: barberoValidoId,
                     servicio_id: servicioValidoId
@@ -221,7 +255,7 @@ describe('🧪 Pruebas de Integración: Endpoints /turnos', () => {
             const res = await request(app)
                 .post('/turnos')
                 .send({
-                    cliente: 'Maximiliano Orellana', // Mismo cliente que la primera prueba
+                    cliente_id: clienteValidoId, // Mismo cliente que la primera prueba
                     fecha_hora: '2027-11-20 14:00', // Mismo horario que la primera prueba  
                     barbero_id: barbero2ValidoId,   // Otro barbero válido
                     servicio_id: servicioValidoId
@@ -238,7 +272,7 @@ describe('🧪 Pruebas de Integración: Endpoints /turnos', () => {
     // -----------------------------------------------------
     describe('GET /turnos', () => {
 
-        test('Debe obtener todos los turnos con las asociaciones de Staff y Servicio (200 OK)', async () => {
+        test('Debe obtener todos los turnos con las asociaciones de Staff, Servicio y Cliente (200 OK)', async () => {
             const res = await request(app).get('/turnos');
 
             expect(res.statusCode).toBe(200);
@@ -246,6 +280,42 @@ describe('🧪 Pruebas de Integración: Endpoints /turnos', () => {
             expect(res.body.length).toBeGreaterThan(0);
             expect(res.body[0]).toHaveProperty('barbero');
             expect(res.body[0]).toHaveProperty('servicio');
+            expect(res.body[0]).toHaveProperty('cliente');
+            expect(res.body[0].cliente).toHaveProperty('nombre');
+            expect(res.body[0].cliente).toHaveProperty('apellido');
+        });
+    });
+
+    // -----------------------------------------------------
+    // 🟣 POST /usuarios (Registro automático de Cliente)
+    // -----------------------------------------------------
+    describe('POST /usuarios (Registro con perfil de Cliente)', () => {
+        test('Debe crear un Usuario y automáticamente su registro en Clientes (201 Created)', async () => {
+            const res = await request(app)
+                .post('/usuarios')
+                .send({
+                    nombre: 'Lucas',
+                    apellido: 'Martinez',
+                    telefono: '1199887766',
+                    email: 'lucas.test@feelfree.com',
+                    password: 'password123',
+                    rol: 'cliente'
+                });
+
+            expect(res.statusCode).toBe(201);
+            expect(res.body.usuario).toHaveProperty('id');
+            expect(res.body.usuario).toHaveProperty('cliente_id');
+            expect(res.body.usuario.cliente_id).not.toBeNull();
+            expect(res.body.usuario.nombre).toBe('Lucas');
+            expect(res.body.usuario.apellido).toBe('Martinez');
+
+            // Verificar existencia en la base de datos
+            const clienteEnBd = await Cliente.findByPk(res.body.usuario.cliente_id);
+            expect(clienteEnBd).not.toBeNull();
+            expect(clienteEnBd.nombre).toBe('Lucas');
+            expect(clienteEnBd.apellido).toBe('Martinez');
+            expect(clienteEnBd.telefono).toBe('1199887766');
+            expect(clienteEnBd.usuario_id).toBe(res.body.usuario.id);
         });
     });
 });

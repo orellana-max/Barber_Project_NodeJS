@@ -102,11 +102,15 @@ function inicializarAuth() {
             if (authMessage) authMessage.textContent = '';
 
             const nombre = document.getElementById('reg-nombre').value.trim();
+            const apellido = document.getElementById('reg-apellido').value.trim();
+            const telefono = document.getElementById('reg-telefono').value.trim();
             const email = document.getElementById('reg-email').value.trim();
             const password = document.getElementById('reg-password').value;
 
             const nuevoUsuario = {
                 nombre,
+                apellido,
+                telefono,
                 email,
                 password: password,
                 rol: 'cliente'

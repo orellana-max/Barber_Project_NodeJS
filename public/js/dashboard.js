@@ -10,18 +10,22 @@ const usuarioActual = JSON.parse(usuarioGuardado);
 
 document.addEventListener('DOMContentLoaded', () => {
     // Renderizar datos del usuario logueado en la Navbar
-    const emailElem = document.getElementById('user-email');
+    const nameElem = document.getElementById('user-name') || document.getElementById('user-email');
     const rolElem = document.getElementById('user-rol');
     const btnLogout = document.getElementById('btn-logout');
 
-    if (emailElem) emailElem.textContent = usuarioActual.email;
+    const nombreAMostrar = usuarioActual.nombre_completo || 
+                           (usuarioActual.nombre ? `${usuarioActual.nombre} ${usuarioActual.apellido || ''}`.trim() : null) || 
+                           usuarioActual.email;
+
+    if (nameElem) nameElem.textContent = nombreAMostrar;
     if (rolElem) rolElem.textContent = usuarioActual.rol;
 
     // Si el usuario es cliente, autocompletamos su campo de cliente en el formulario
-    const inputCliente = document.getElementById('cliente');
-    if (inputCliente && usuarioActual.rol === 'cliente') {
-        inputCliente.value = usuarioActual.email;
-    }
+    // const inputCliente = document.getElementById('cliente');
+    // if (inputCliente && usuarioActual.rol === 'cliente') {
+    //     inputCliente.value = usuarioActual.email;
+    // }
 
     // Evento de Cierre de Sesión
     if (btnLogout) {

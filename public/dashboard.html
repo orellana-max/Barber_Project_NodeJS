@@ -25,7 +25,7 @@
         </div>
         <div class="nav-actions" style="align-items: center; gap: 15px;">
             <div id="user-info" style="font-size: 0.85rem; text-align: right;">
-                <div id="user-email" style="font-weight: 600; color: var(--accent-gold);">Cargando...</div>
+                <div id="user-name" style="font-weight: 600; color: var(--accent-gold);">Cargando...</div>
                 <div id="user-rol" style="color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase;">...
                 </div>
             </div>
@@ -40,10 +40,29 @@
             <h3 id="form-title">📅 Agendar Nuevo Turno</h3>
             <form id="form-turno" class="auth-form" style="display: flex; flex-direction: column; gap: 15px;">
                 <input type="hidden" id="turno-id">
+                <input type="hidden" id="cliente_id">
 
-                <div class="form-group">
-                    <label for="cliente">Nombre / Identificación del Cliente</label>
-                    <input type="text" id="cliente" required placeholder="Ej: Juan Pérez">
+                <!-- DATOS DEL CLIENTE -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div class="form-group">
+                        <label for="cliente_nombre">Nombre del Cliente</label>
+                        <input type="text" id="cliente_nombre" required placeholder="Ej: Juan">
+                    </div>
+                    <div class="form-group">
+                        <label for="cliente_apellido">Apellido</label>
+                        <input type="text" id="cliente_apellido" required placeholder="Ej: Pérez">
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div class="form-group">
+                        <label for="cliente_email">Email</label>
+                        <input type="email" id="cliente_email" placeholder="cliente@email.com">
+                    </div>
+                    <div class="form-group">
+                        <label for="cliente_telefono">Teléfono (WhatsApp)</label>
+                        <input type="tel" id="cliente_telefono" placeholder="Ej: 11-2345-6789">
+                    </div>
                 </div>
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">

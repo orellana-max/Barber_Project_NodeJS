@@ -2,7 +2,7 @@
 
 // Importás la instancia de Sequelize directamente de tu archivo de BD
 const sequelize = require('../src/database');
-const { Usuario, Staff, Servicio, Turno } = require('../src/models/asociaciones');
+const { Usuario, Staff, Servicio, Turno, Cliente } = require('../src/models/asociaciones');
 
 const cargarDatosPrueba = async () => {
     try {
@@ -98,6 +98,34 @@ const cargarDatosPrueba = async () => {
             }
         ]);
 
+        console.log('🌱 Insertando datos de Clientes...');
+        const clientesCreados = await Cliente.bulkCreate([
+            {
+                nombre: 'Maximiliano',
+                apellido: 'Orellana',
+                telefono: '1122334455',
+                usuario_id: 4,
+                createdAt: new Date(),
+                updatedAt: new Date()
+            },
+            {
+                nombre: 'Carlos',
+                apellido: 'Lopez',
+                telefono: '1133445566',
+                usuario_id: 5,
+                createdAt: new Date(),
+                updatedAt: new Date()
+            },
+            {
+                nombre: 'Pedro',
+                apellido: 'Gomez',
+                telefono: '1144556677',
+                usuario_id: 6,
+                createdAt: new Date(),
+                updatedAt: new Date()
+            }
+        ]);
+
         console.log('🌱 Insertando datos de Servicios...');
         const serviciosCreados = await Servicio.bulkCreate([
             {
@@ -117,6 +145,7 @@ const cargarDatosPrueba = async () => {
         console.log('✅ ¡Base de datos poblada con éxito!');
         console.log(`Usuarios creados: ${usuariosCreado.length}`);
         console.log(`Staff creados: ${staffCreado.length}`);
+        console.log(`Clientes creados: ${clientesCreados.length}`);
         console.log(`Servicios creados: ${serviciosCreados.length}`);
 
     } catch (error) {

@@ -1,7 +1,8 @@
 // Ruta: Barber_Project_NodeJS/index.js
+require('dotenv').config();
 const app = require('./src/app');
 const sequelize = require('./src/database');
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 const readline = require('readline/promises');
 const { exec } = require('child_process');

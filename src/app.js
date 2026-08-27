@@ -28,6 +28,7 @@ const staffRoutes = require('./routes/staffRoutes');
 const serviciosRoutes = require('./routes/serviciosRoutes');
 const turnosRoutes = require('./routes/turnosRoutes');
 const authRoutes = require('./routes/authRoutes');
+const clientesRoutes = require('./routes/clientesRoutes');
 
 // 4. ENDPOINTS MODULARIZADOS
 app.use('/usuarios', usuariosRoutes);
@@ -35,6 +36,7 @@ app.use('/staff', staffRoutes);
 app.use('/servicios', serviciosRoutes);
 app.use('/turnos', turnosRoutes);
 app.use('/auth', authRoutes);
+app.use('/clientes', clientesRoutes);
 
 // 5. RUTA POR DEFECTO (Cualquier otra ruta no definida)
 app.use((req, res) => {
