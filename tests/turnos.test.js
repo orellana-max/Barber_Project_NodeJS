@@ -284,6 +284,16 @@ describe('🧪 Pruebas de Integración: Endpoints /turnos', () => {
             expect(res.body[0].cliente).toHaveProperty('nombre');
             expect(res.body[0].cliente).toHaveProperty('apellido');
         });
+
+        test('Debe filtrar turnos por barbero_id protegiendo la privacidad de otros barberos (200 OK)', async () => {
+            const res = await request(app).get(`/turnos?barbero_id=${barberoValidoId}`);
+
+            expect(res.statusCode).toBe(200);
+            expect(Array.isArray(res.body)).toBe(true);
+            res.body.forEach(t => {
+                expect(t.barbero_id).toBe(barberoValidoId);
+            });
+        });
     });
 
     // -----------------------------------------------------

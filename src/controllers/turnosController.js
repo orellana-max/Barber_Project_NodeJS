@@ -8,15 +8,28 @@ const { validarFechaTurno } = require('../utils/validadorFecha');
 // --- MÉTODOS DEL CONTROLADOR ---  //
 //----------------------------------//
 
-// GET /turnos - Obtener todos los turnos con sus relaciones
+// GET /turnos - Obtener todos los turnos con sus relaciones (con soporte de filtros ?barbero_id=X o ?cliente_id=Y)
 const obtenerTurnos = async (req, res) => {
     try {
+        const { barbero_id, cliente_id } = req.query;
+        const where = {};
+
+        if (barbero_id && esIdValido(barbero_id)) {
+            where.barbero_id = parseInt(barbero_id);
+        }
+
+        if (cliente_id && esIdValido(cliente_id)) {
+            where.cliente_id = parseInt(cliente_id);
+        }
+
         const listaTurnos = await Turno.findAll({
+            where,
             include: [
                 { model: Staff, as: 'barbero' },
                 { model: Servicio, as: 'servicio' },
                 { model: Cliente, as: 'cliente' }
-            ]
+            ],
+            order: [['fecha_hora', 'ASC']]
         });
         res.json(listaTurnos);
     } catch (error) {

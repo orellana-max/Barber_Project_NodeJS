@@ -59,6 +59,16 @@ function inicializarFormularioCliente() {
     }
 }
 
+// Helper para identificar si el usuario logueado es barbero exclusivo (no admin ni cajero)
+function esBarberoPuro() {
+    if (typeof usuarioActual === 'undefined') return false;
+    return (usuarioActual.rol === 'barbero' || usuarioActual.es_barbero) &&
+           !usuarioActual.es_admin &&
+           !usuarioActual.es_cajero &&
+           usuarioActual.rol !== 'admin' &&
+           usuarioActual.rol !== 'cajero';
+}
+
 // Carga de Selectores (Barberos y Servicios)
 async function cargarSelectores() {
     const selectBarbero = document.getElementById('barbero_id');
@@ -77,6 +87,12 @@ async function cargarSelectores() {
         barberos.forEach(b => {
             selectBarbero.innerHTML += `<option value="${b.id}">${b.nombre_completo}</option>`;
         });
+
+        // 🔒 Privacidad Barbero: Si es barbero exclusivo, preseleccionar y fijar su propio barbero_id
+        if (esBarberoPuro() && usuarioActual.staff_id) {
+            selectBarbero.value = usuarioActual.staff_id;
+            selectBarbero.disabled = true;
+        }
 
         selectServicio.innerHTML = '<option value="">Seleccione un Servicio...</option>';
         servicios.forEach(s => {
@@ -113,23 +129,47 @@ async function cargarTurnosDashboard() {
     tbody.innerHTML = '<tr><td colspan="7" class="loading">Cargando turnos agendados...</td></tr>';
 
     try {
-        const res = await fetch('/turnos');
+        // Si es barbero puro, solicitar al backend directamente sus turnos asignados
+        let url = '/turnos';
+        if (esBarberoPuro() && usuarioActual.staff_id) {
+            url = `/turnos?barbero_id=${usuarioActual.staff_id}`;
+        }
+
+        const res = await fetch(url);
         let turnos = await res.json();
 
-        // 🔒 Filtro de Privacidad: Si es cliente, solo ve sus propios turnos
+        // 🔒 Filtros de Privacidad en Frontend (Doble capa de seguridad):
         if (usuarioActual.rol === 'cliente') {
             turnos = turnos.filter(t => 
                 (usuarioActual.cliente_id && t.cliente_id === usuarioActual.cliente_id) ||
                 (t.cliente && t.cliente.usuario_id === usuarioActual.id)
             );
+        } else if (esBarberoPuro() && usuarioActual.staff_id) {
+            // Privacidad Barbero: solo puede ver sus turnos asignados
+            turnos = turnos.filter(t => t.barbero_id === usuarioActual.staff_id);
         }
 
         turnosCache = turnos;
 
+        // Personalizar título de la Agenda según el perfil
+        const tituloAgenda = document.getElementById('titulo-agenda');
+        if (tituloAgenda) {
+            if (esBarberoPuro()) {
+                tituloAgenda.textContent = `📋 Mi Agenda de Turnos (${usuarioActual.nombre_completo || 'Barbero'})`;
+            } else if (usuarioActual.rol === 'cliente') {
+                tituloAgenda.textContent = '📋 Mis Turnos Agendados';
+            } else {
+                tituloAgenda.textContent = '📋 Agenda General de Turnos';
+            }
+        }
+
         if (turnosCache.length === 0) {
-            const mensajeVacio = usuarioActual.rol === 'cliente' 
-                ? 'No tienes turnos agendados por el momento.' 
-                : 'No hay turnos agendados por el momento.';
+            let mensajeVacio = 'No hay turnos agendados por el momento.';
+            if (usuarioActual.rol === 'cliente') {
+                mensajeVacio = 'No tienes turnos agendados por el momento.';
+            } else if (esBarberoPuro()) {
+                mensajeVacio = 'No tienes turnos asignados en tu agenda por el momento.';
+            }
             tbody.innerHTML = `<tr><td colspan="7" class="loading">${mensajeVacio}</td></tr>`;
             return;
         }
@@ -155,12 +195,15 @@ async function cargarTurnosDashboard() {
             });
 
             // Regla de Permisos para Botones de Acción
-            const esStaff = usuarioActual.rol !== 'cliente';
-            const esSuTurno = (usuarioActual.cliente_id && t.cliente_id === usuarioActual.cliente_id) ||
+            const esAdminOCajero = usuarioActual.rol === 'admin' || usuarioActual.rol === 'cajero' || usuarioActual.es_admin || usuarioActual.es_cajero;
+            const esSuTurnoCliente = (usuarioActual.cliente_id && t.cliente_id === usuarioActual.cliente_id) ||
                               (t.cliente && t.cliente.usuario_id === usuarioActual.id);
+            const esSuTurnoBarbero = esBarberoPuro() && usuarioActual.staff_id && (t.barbero_id === usuarioActual.staff_id);
+
+            const puedeGestionar = esAdminOCajero || esSuTurnoCliente || esSuTurnoBarbero;
 
             let botonesAccion = '';
-            if (esStaff || esSuTurno) {
+            if (puedeGestionar) {
                 botonesAccion = `
                     <button class="btn-secondary" style="padding: 4px 8px; font-size: 0.75rem;" onclick="prepararEdicionTurno(${t.id})">Editar</button>
                     <button class="btn-cancelar" onclick="eliminarTurno(${t.id})">Cancelar</button>
@@ -198,9 +241,14 @@ async function guardarTurno(e) {
 
     const id = document.getElementById('turno-id').value;
     let cliente_id = parseInt(document.getElementById('cliente_id').value);
-    const barbero_id = parseInt(document.getElementById('barbero_id').value);
+    let barbero_id = parseInt(document.getElementById('barbero_id').value);
     const servicio_id = parseInt(document.getElementById('servicio_id').value);
     const rawFecha = document.getElementById('fecha_hora').value;
+
+    // Si es barbero puro, forzar que el barbero_id sea su propio staff_id
+    if (esBarberoPuro() && usuarioActual.staff_id) {
+        barbero_id = usuarioActual.staff_id;
+    }
 
     // Si es cliente y no tiene cliente_id cargado en el input, usar el de la sesión
     if (!cliente_id && usuarioActual.cliente_id) {
@@ -291,6 +339,9 @@ window.prepararEdicionTurno = (id) => {
     }
 
     document.getElementById('barbero_id').value = turno.barbero_id;
+    if (esBarberoPuro() && usuarioActual.staff_id) {
+        document.getElementById('barbero_id').disabled = true;
+    }
     document.getElementById('servicio_id').value = turno.servicio_id;
     document.getElementById('fecha_hora').value = turno.fecha_hora.replace(' ', 'T');
 
@@ -305,6 +356,15 @@ function resetearFormularioTurno() {
 
     inicializarFormularioCliente();
     establecerFechaPorDefecto();
+
+    // Si es barbero puro, restaurar su selección fija
+    if (esBarberoPuro() && usuarioActual.staff_id) {
+        const selectBarbero = document.getElementById('barbero_id');
+        if (selectBarbero) {
+            selectBarbero.value = usuarioActual.staff_id;
+            selectBarbero.disabled = true;
+        }
+    }
 
     document.getElementById('form-title').textContent = '📅 Agendar Nuevo Turno';
     document.getElementById('btn-submit-turno').textContent = 'Confirmar Reserva';

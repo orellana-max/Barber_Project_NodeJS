@@ -23,6 +23,7 @@ const login = async (req, res) => {
             // Mensaje genérico por seguridad (evita revelar si el email existe o no)
             return res.status(401).json({ error: 'Credenciales inválidas.' });
         }
+        
 
         // 2. Comparar la contraseña ingresada contra el hash guardado
         const esPasswordValido = await bcrypt.compare(password, usuario.password_hash);
@@ -54,6 +55,17 @@ const login = async (req, res) => {
             ? usuario.perfilStaff.nombre_completo 
             : `${nombre} ${apellido}`.trim() || usuario.email;
 
+        // Banderas de privilegios
+        let es_admin = usuario.rol === 'admin';
+        let es_cajero = usuario.rol === 'cajero';
+        let es_barbero = usuario.rol === 'barbero';
+
+        if (usuario.perfilStaff) {
+            es_admin = Boolean(usuario.perfilStaff.es_admin || es_admin);
+            es_cajero = Boolean(usuario.perfilStaff.es_cajero || es_cajero);
+            es_barbero = Boolean(usuario.perfilStaff.es_barbero || es_barbero);
+        }
+
         // 4. Responder con los datos públicos del usuario y su perfil
         return res.status(200).json({
             mensaje: 'Inicio de sesión exitoso.',
@@ -66,7 +78,10 @@ const login = async (req, res) => {
                 nombre_completo: nombreCompleto,
                 telefono,
                 cliente_id,
-                staff_id
+                staff_id,
+                es_admin,
+                es_cajero,
+                es_barbero
             }
         });
 
