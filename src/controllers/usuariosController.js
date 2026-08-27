@@ -60,6 +60,11 @@ const crearUsuario = async (req, res) => {
             return res.status(400).json({ error: 'El email y la contraseña son obligatorios.' });
         }
 
+        if (password.length < 6) {
+            await t.rollback();
+            return res.status(400).json({ error: 'La contraseña debe tener al menos 6 caracteres.' });
+        }
+
         const rolFinal = rol || 'cliente';
 
         // Hasheamos la contraseña antes de guardar

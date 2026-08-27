@@ -95,6 +95,20 @@ function inicializarAuth() {
         });
     }
 
+    // Botones para ver / ocultar contraseña (Icono Ojo)
+    document.querySelectorAll('.btn-toggle-password').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const targetId = btn.getAttribute('data-target');
+            const input = document.getElementById(targetId);
+            if (!input) return;
+
+            const esPassword = input.type === 'password';
+            input.type = esPassword ? 'text' : 'password';
+            btn.textContent = esPassword ? '🙈' : '👁️';
+            btn.title = esPassword ? 'Ocultar contraseña' : 'Ver contraseña';
+        });
+    });
+
     // Petición de Registro
     if (formRegister) {
         formRegister.addEventListener('submit', async (e) => {
@@ -106,6 +120,21 @@ function inicializarAuth() {
             const telefono = document.getElementById('reg-telefono').value.trim();
             const email = document.getElementById('reg-email').value.trim();
             const password = document.getElementById('reg-password').value;
+            const confirmPassword = document.getElementById('reg-confirm-password').value;
+
+            // Validación de confirmación de contraseñas
+            if (password !== confirmPassword) {
+                authMessage.className = 'auth-message error';
+                authMessage.textContent = 'Las contraseñas no coinciden. Por favor verifícalas.';
+                return;
+            }
+
+            // Validación de longitud mínima
+            if (password.length < 6) {
+                authMessage.className = 'auth-message error';
+                authMessage.textContent = 'La contraseña debe tener al menos 6 caracteres.';
+                return;
+            }
 
             const nuevoUsuario = {
                 nombre,
@@ -132,7 +161,9 @@ function inicializarAuth() {
                 }
 
                 authMessage.className = 'auth-message success';
-                authMessage.textContent = '¡Cuenta creada! Inicia sesión para ingresar.';
+                authMessage.textContent = '¡Cuenta creada con éxito! Inicia sesión para ingresar.';
+
+                formRegister.reset();
 
                 setTimeout(() => { if (tabLogin) tabLogin.click(); }, 1500);
 

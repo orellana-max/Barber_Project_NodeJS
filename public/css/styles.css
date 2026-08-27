@@ -301,6 +301,36 @@ body {
     border-color: var(--accent-gold);
 }
 
+.password-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.password-wrapper input {
+    width: 100%;
+    padding-right: 42px;
+}
+
+.btn-toggle-password {
+    position: absolute;
+    right: 10px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 1.1rem;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    transition: transform 0.15s ease;
+}
+
+.btn-toggle-password:hover {
+    transform: scale(1.15);
+}
+
 .auth-message {
     margin-top: 10px;
     font-size: 0.85rem;
