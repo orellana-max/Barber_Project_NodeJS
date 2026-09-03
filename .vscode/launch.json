@@ -1,6 +1,10 @@
-// Use IntelliSense para saber los atributos posibles.
-// Mantenga el puntero para ver las descripciones de los existentes atributos.
-// Para más información, visite: https://go.microsoft.com/fwlink/?linkid=830387
+// El archivo .vscode/launch.json es el archivo de configuración del Depurador 
+// (Debugger) de Visual Studio Code.
+
+// Sirve para que puedas ejecutar y pausar tu código paso a paso 
+// (usando puntos de interrupción o breakpoints con el puntito rojo) 
+// directamente desde VS Code, sin tener que depender únicamente de console.log.
+
 {
     "version": "0.2.0",
     "configurations": [

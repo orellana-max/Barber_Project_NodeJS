@@ -5,7 +5,6 @@
   "main": "index.js",
   "scripts": {
     "dev": "nodemon index.js",
-    "seed": "node scripts/seed.js",
     "test": "jest --runInBand --detectOpenHandles"
   },
   "author": "Orellana Maximiliano",
