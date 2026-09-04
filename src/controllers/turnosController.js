@@ -1,6 +1,6 @@
 // src/controllers/turnosController.js
 const { Op } = require('sequelize');
-const { Turno, Staff, Servicio } = require('../models/asociaciones');
+const { Turno, Staff, Servicio, Cliente } = require('../models/asociaciones');
 const esIdValido = require('../utils/validarIdNumerico');
 const { validarFechaTurno } = require('../utils/validadorFecha');
 
@@ -8,14 +8,28 @@ const { validarFechaTurno } = require('../utils/validadorFecha');
 // --- MÉTODOS DEL CONTROLADOR ---  //
 //----------------------------------//
 
-// GET /turnos - Obtener todos los turnos con sus relaciones
+// GET /turnos - Obtener todos los turnos con sus relaciones (con soporte de filtros ?barbero_id=X o ?cliente_id=Y)
 const obtenerTurnos = async (req, res) => {
     try {
+        const { barbero_id, cliente_id } = req.query;
+        const where = {};
+
+        if (barbero_id && esIdValido(barbero_id)) {
+            where.barbero_id = parseInt(barbero_id);
+        }
+
+        if (cliente_id && esIdValido(cliente_id)) {
+            where.cliente_id = parseInt(cliente_id);
+        }
+
         const listaTurnos = await Turno.findAll({
+            where,
             include: [
                 { model: Staff, as: 'barbero' },
-                { model: Servicio, as: 'servicio' }
-            ]
+                { model: Servicio, as: 'servicio' },
+                { model: Cliente, as: 'cliente' }
+            ],
+            order: [['fecha_hora', 'ASC']]
         });
         res.json(listaTurnos);
     } catch (error) {
@@ -32,7 +46,8 @@ const obtenerTurnoPorId = async (req, res) => {
         const turno = await Turno.findByPk(id, {
             include: [
                 { model: Staff, as: 'barbero' },
-                { model: Servicio, as: 'servicio' }
+                { model: Servicio, as: 'servicio' },
+                { model: Cliente, as: 'cliente' }
             ]
         });
 
@@ -49,14 +64,11 @@ const obtenerTurnoPorId = async (req, res) => {
 
 // POST /turnos - Registrar un nuevo turno
 const crearTurno = async (req, res) => {
-    const { cliente, fecha_hora, barbero_id, servicio_id } = req.body;
-
-    // Saneamiento de entrada
-    const clienteLimpio = cliente ? cliente.trim() : '';
+    const { cliente_id, fecha_hora, barbero_id, servicio_id } = req.body;
 
     // Validaciones de formato iniciales
-    if (!clienteLimpio) {
-        return res.status(400).json({ error: 'El nombre del cliente es obligatorio y no puede estar vacío.' });
+    if (!esIdValido(cliente_id)) {
+        return res.status(400).json({ error: 'Se requiere un ID de cliente válido.' });
     }
 
     const validacionFecha = validarFechaTurno(fecha_hora);
@@ -72,11 +84,20 @@ const crearTurno = async (req, res) => {
         return res.status(400).json({ error: 'Se requiere un ID de servicio válido.' });
     }
 
+    const clienteIdNum = Number(cliente_id);
     const barberoIdNum = Number(barbero_id);
     const servicioIdNum = Number(servicio_id);
 
     try {
-        // 1. Validar que el staff exista Y sea barbero
+        // 1. Validar que el cliente exista
+        const clienteValido = await Cliente.findByPk(clienteIdNum);
+        if (!clienteValido) {
+            return res.status(404).json({
+                error: 'El cliente seleccionado no existe en el sistema.'
+            });
+        }
+
+        // 2. Validar que el staff exista Y sea barbero
         const barberoValido = await Staff.findOne({
             where: {
                 id: barberoIdNum,
@@ -90,7 +111,7 @@ const crearTurno = async (req, res) => {
             });
         }
 
-        // 2. Validar que el servicio exista
+        // 3. Validar que el servicio exista
         const servicioValido = await Servicio.findByPk(servicioIdNum);
         if (!servicioValido) {
             return res.status(404).json({
@@ -98,13 +119,13 @@ const crearTurno = async (req, res) => {
             });
         }
 
-        // 3. Validación de solapamientos (Barbero u Ocupación de Cliente)
+        // 4. Validación de solapamientos (Barbero u Ocupación de Cliente)
         const conflicto = await Turno.findOne({
             where: {
                 fecha_hora,
                 [Op.or]: [
                     { barbero_id: barberoIdNum },
-                    { cliente: clienteLimpio }
+                    { cliente_id: clienteIdNum }
                 ]
             }
         });
@@ -116,31 +137,32 @@ const crearTurno = async (req, res) => {
                 });
             }
 
-            if (conflicto.cliente === clienteLimpio) {
+            if (conflicto.cliente_id === clienteIdNum) {
                 return res.status(409).json({
                     error: 'El cliente ya tiene un turno asignado para esta fecha y hora.'
                 });
             }
         }
 
-        // 4. Crear el registro
+        // 5. Crear el registro
         const nuevoTurno = await Turno.create({
-            cliente: clienteLimpio,
+            cliente_id: clienteIdNum,
             fecha_hora,
             barbero_id: barberoIdNum,
             servicio_id: servicioIdNum
         });
 
-        // 5. Cargar relaciones asociadas para la respuesta
+        // 6. Cargar relaciones asociadas para la respuesta
         await nuevoTurno.reload({
             include: [
                 { model: Staff, as: 'barbero' },
-                { model: Servicio, as: 'servicio' }
+                { model: Servicio, as: 'servicio' },
+                { model: Cliente, as: 'cliente' }
             ]
         });
 
         res.status(201).json({
-            mensaje: '¡Turno agendado con éxito!',
+            mensaje: `¡Turno agendado con éxito! para ${fecha_hora}`,
             turno: nuevoTurno.toJSON()
         });
 
@@ -153,7 +175,11 @@ const crearTurno = async (req, res) => {
 // PUT /turnos/:id - Actualizar turno
 const actualizarTurno = async (req, res) => {
     const id = req.idNumerico;
-    const { cliente, fecha_hora, barbero_id, servicio_id } = req.body;
+    const { cliente_id, fecha_hora, barbero_id, servicio_id } = req.body;
+
+    if (cliente_id !== undefined && !esIdValido(cliente_id)) {
+        return res.status(400).json({ error: 'El ID de cliente provisto no es válido.' });
+    }
 
     if (barbero_id !== undefined && !esIdValido(barbero_id)) {
         return res.status(400).json({ error: 'El ID de barbero provisto no es válido.' });
@@ -163,6 +189,7 @@ const actualizarTurno = async (req, res) => {
         return res.status(400).json({ error: 'El ID de servicio provisto no es válido.' });
     }
 
+    const clienteIdNum = cliente_id !== undefined ? Number(cliente_id) : undefined;
     const barberoIdNum = barbero_id !== undefined ? Number(barbero_id) : undefined;
     const servicioIdNum = servicio_id !== undefined ? Number(servicio_id) : undefined;
 
@@ -172,7 +199,17 @@ const actualizarTurno = async (req, res) => {
             return res.status(404).json({ error: `No se encontró ningún turno con el ID ${id} para actualizar.` });
         }
 
-        // 1. Validar barbero si se intentó cambiar
+        // 1. Validar cliente si se intentó cambiar
+        if (clienteIdNum !== undefined) {
+            const clienteValido = await Cliente.findByPk(clienteIdNum);
+            if (!clienteValido) {
+                return res.status(404).json({
+                    error: 'El cliente seleccionado no existe en el sistema.'
+                });
+            }
+        }
+
+        // 2. Validar barbero si se intentó cambiar
         if (barberoIdNum !== undefined) {
             const barberoValido = await Staff.findOne({
                 where: {
@@ -188,7 +225,7 @@ const actualizarTurno = async (req, res) => {
             }
         }
 
-        // 2. Validar servicio si se intentó cambiar
+        // 3. Validar servicio si se intentó cambiar
         if (servicioIdNum !== undefined) {
             const servicioValido = await Servicio.findByPk(servicioIdNum);
             if (!servicioValido) {
@@ -196,12 +233,6 @@ const actualizarTurno = async (req, res) => {
                     error: 'El servicio seleccionado no existe en el sistema.'
                 });
             }
-        }
-
-        // Sanear el nombre del cliente si viene en el cuerpo
-        const clienteLimpio = cliente !== undefined ? cliente.trim() : undefined;
-        if (clienteLimpio !== undefined && clienteLimpio === '') {
-            return res.status(400).json({ error: 'Para modificar el nombre del cliente, este no puede estar vacío.' });
         }
 
         // Validar fecha si viene en el cuerpo
@@ -214,17 +245,17 @@ const actualizarTurno = async (req, res) => {
 
         const barberoAValidar = barberoIdNum ?? turno.barbero_id;
         const fechaAValidar = fecha_hora ?? turno.fecha_hora;
-        const clienteAValidar = clienteLimpio ?? turno.cliente;
+        const clienteAValidar = clienteIdNum ?? turno.cliente_id;
 
-        // 3. Validar solapamientos
-        if (fecha_hora !== undefined || barbero_id !== undefined || cliente !== undefined) {
+        // 4. Validar solapamientos
+        if (fecha_hora !== undefined || barbero_id !== undefined || cliente_id !== undefined) {
             const conflicto = await Turno.findOne({
                 where: {
                     fecha_hora: fechaAValidar,
                     id: { [Op.ne]: id },
                     [Op.or]: [
                         { barbero_id: barberoAValidar },
-                        { cliente: clienteAValidar }
+                        { cliente_id: clienteAValidar }
                     ]
                 }
             });
@@ -235,7 +266,7 @@ const actualizarTurno = async (req, res) => {
                         error: 'El barbero ya tiene un turno asignado para esa fecha y hora.'
                     });
                 }
-                if (conflicto.cliente === clienteAValidar) {
+                if (conflicto.cliente_id === clienteAValidar) {
                     return res.status(409).json({
                         error: 'El cliente ya tiene un turno asignado para esa fecha y hora.'
                     });
@@ -243,19 +274,20 @@ const actualizarTurno = async (req, res) => {
             }
         }
 
-        // 4. Actualizar y guardar
-        turno.cliente = clienteLimpio ?? turno.cliente;
+        // 5. Actualizar y guardar
+        turno.cliente_id = clienteIdNum ?? turno.cliente_id;
         turno.fecha_hora = fecha_hora ?? turno.fecha_hora;
         turno.barbero_id = barberoIdNum ?? turno.barbero_id;
         turno.servicio_id = servicioIdNum ?? turno.servicio_id;
 
         await turno.save();
 
-        // 5. Recargar relaciones para respuesta
+        // 6. Recargar relaciones para respuesta
         await turno.reload({
             include: [
                 { model: Staff, as: 'barbero' },
-                { model: Servicio, as: 'servicio' }
+                { model: Servicio, as: 'servicio' },
+                { model: Cliente, as: 'cliente' }
             ]
         });
 
@@ -278,7 +310,8 @@ const eliminarTurno = async (req, res) => {
         const turno = await Turno.findByPk(id, {
             include: [
                 { model: Staff, as: 'barbero' },
-                { model: Servicio, as: 'servicio' }
+                { model: Servicio, as: 'servicio' },
+                { model: Cliente, as: 'cliente' }
             ]
         });
 

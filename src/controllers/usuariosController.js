@@ -1,7 +1,8 @@
 // src/controllers/usuariosController.js
-const { Usuario } = require('../models/asociaciones');
+const sequelize = require('../database');
+const { Usuario, Cliente, Staff } = require('../models/asociaciones');
 const esIdValido = require('../utils/validarIdNumerico');
-const bcrypt = require('bcryptjs'); // O require('bcryptjs') según la librería instalada
+const bcrypt = require('bcryptjs');
 
 // ==========================================
 // 📌 MÉTODOS DEL CONTROLADOR DE USUARIOS
@@ -11,7 +12,11 @@ const bcrypt = require('bcryptjs'); // O require('bcryptjs') según la librería
 const obtenerUsuarios = async (req, res) => {
     try {
         const usuarios = await Usuario.findAll({
-            attributes: ['id', 'email', 'rol', 'createdAt', 'updatedAt']
+            attributes: ['id', 'email', 'rol', 'createdAt', 'updatedAt'],
+            include: [
+                { model: Cliente, as: 'perfilCliente' },
+                { model: Staff, as: 'perfilStaff' }
+            ]
         });
         return res.status(200).json(usuarios);
     } catch (error) {
@@ -25,7 +30,11 @@ const obtenerUsuarioPorId = async (req, res) => {
     try {
         const { idNumerico } = req;
         const usuario = await Usuario.findByPk(idNumerico, {
-            attributes: ['id', 'email', 'rol', 'createdAt', 'updatedAt']
+            attributes: ['id', 'email', 'rol', 'createdAt', 'updatedAt'],
+            include: [
+                { model: Cliente, as: 'perfilCliente' },
+                { model: Staff, as: 'perfilStaff' }
+            ]
         });
 
         if (!usuario) {
@@ -39,14 +48,24 @@ const obtenerUsuarioPorId = async (req, res) => {
     }
 };
 
-// 3. POST /usuarios - Registrar un nuevo usuario con contraseña encriptada
+// 3. POST /usuarios - Registrar un nuevo usuario con contraseña encriptada y su perfil de Cliente (Atómico con Transacción)
 const crearUsuario = async (req, res) => {
-    try {
-        const { email, password, rol } = req.body;
+    const t = await sequelize.transaction();
 
+    try {
+        const { email, password, rol, nombre, apellido, telefono } = req.body;
+        console.log('Datos recibidos para crear usuario:', req.body);
         if (!email || !password) {
+            await t.rollback();
             return res.status(400).json({ error: 'El email y la contraseña son obligatorios.' });
         }
+
+        if (password.length < 6) {
+            await t.rollback();
+            return res.status(400).json({ error: 'La contraseña debe tener al menos 6 caracteres.' });
+        }
+
+        const rolFinal = rol || 'cliente';
 
         // Hasheamos la contraseña antes de guardar
         const saltRounds = 10;
@@ -55,8 +74,27 @@ const crearUsuario = async (req, res) => {
         const nuevoUsuario = await Usuario.create({
             email: email.toLowerCase().trim(),
             password_hash,
-            rol: rol || 'barbero' // Valor por defecto si no se especifica
-        });
+            rol: rolFinal
+        }, { transaction: t });
+
+        let perfilCliente = null;
+
+        // 🔗 Si el rol es cliente, creamos automáticamente su registro en la tabla 'clientes'
+        if (rolFinal === 'cliente') {
+            const nombreLimpio = (nombre && nombre.trim()) ? nombre.trim() : 'Cliente';
+            const apellidoLimpio = (apellido && apellido.trim()) ? apellido.trim() : '';
+            const telefonoLimpio = (telefono && telefono.trim()) ? telefono.trim() : null;
+
+            perfilCliente = await Cliente.create({
+                nombre: nombreLimpio,
+                apellido: apellidoLimpio,
+                telefono: telefonoLimpio,
+                usuario_id: nuevoUsuario.id
+            }, { transaction: t });
+        }
+
+        // Si ambas operaciones salieron bien, confirmamos la transacción
+        await t.commit();
 
         return res.status(201).json({
             mensaje: 'Usuario creado con éxito.',
@@ -64,11 +102,18 @@ const crearUsuario = async (req, res) => {
                 id: nuevoUsuario.id,
                 email: nuevoUsuario.email,
                 rol: nuevoUsuario.rol,
+                cliente_id: perfilCliente ? perfilCliente.id : null,
+                nombre: perfilCliente ? perfilCliente.nombre : '',
+                apellido: perfilCliente ? perfilCliente.apellido : '',
+                telefono: perfilCliente ? perfilCliente.telefono : '',
                 createdAt: nuevoUsuario.createdAt,
                 updatedAt: nuevoUsuario.updatedAt
             }
         });
     } catch (error) {
+        // En caso de cualquier error, cancelamos todo
+        await t.rollback();
+
         console.error('Error al crear usuario:', error.message);
 
         if (error.name === 'SequelizeUniqueConstraintError') {

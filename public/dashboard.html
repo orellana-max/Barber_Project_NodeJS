@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Gestión - Feel Free Barber Studio</title>
+
+    <!-- Google Fonts: Poppins -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+
+    <!-- NAVBAR PRIVADA CON ESTADO DE SESIÓN -->
+    <header class="header-nav">
+        <div class="logo-container">
+            <span class="barber-pole-icon">💈</span>
+            <h1>FEEL FREE</h1>
+        </div>
+        <div class="nav-actions" style="align-items: center; gap: 15px;">
+            <div id="user-info" style="font-size: 0.85rem; text-align: right;">
+                <div id="user-name" style="font-weight: 600; color: var(--accent-gold);">Cargando...</div>
+                <div id="user-rol" style="color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase;">...
+                </div>
+            </div>
+            <button id="btn-logout" class="btn-secondary">Cerrar Sesión</button>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <!-- SECCIÓN 1: AGENDAR / EDITAR TURNO -->
+        <section class="card">
+            <h3 id="form-title">📅 Agendar Nuevo Turno</h3>
+            <form id="form-turno" class="auth-form" style="display: flex; flex-direction: column; gap: 15px;">
+                <input type="hidden" id="turno-id">
+                <input type="hidden" id="cliente_id">
+
+                <!-- DATOS DEL CLIENTE -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div class="form-group">
+                        <label for="cliente_nombre">Nombre del Cliente</label>
+                        <input type="text" id="cliente_nombre" required placeholder="Ej: Juan">
+                    </div>
+                    <div class="form-group">
+                        <label for="cliente_apellido">Apellido</label>
+                        <input type="text" id="cliente_apellido" required placeholder="Ej: Pérez">
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div class="form-group">
+                        <label for="cliente_email">Email</label>
+                        <input type="email" id="cliente_email" placeholder="cliente@email.com">
+                    </div>
+                    <div class="form-group">
+                        <label for="cliente_telefono">Teléfono (WhatsApp)</label>
+                        <input type="tel" id="cliente_telefono" placeholder="Ej: 11-2345-6789">
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div class="form-group">
+                        <label for="barbero_id">Barbero</label>
+                        <select id="barbero_id" required>
+                            <option value="">Cargando barberos...</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="servicio_id">Servicio</label>
+                        <select id="servicio_id" required>
+                            <option value="">Cargando servicios...</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="fecha_hora">Fecha y Hora (Horas en punto)</label>
+                    <input type="datetime-local" id="fecha_hora" step="3600" required>
+                </div>
+
+                <div style="display: flex; gap: 10px; margin-top: 5px;">
+                    <button type="submit" id="btn-submit-turno" class="btn-primary" style="flex: 1;">Confirmar
+                        Reserva</button>
+                    <button type="button" id="btn-cancel-edit" class="btn-secondary" style="display: none;">Cancelar
+                        Edición</button>
+                </div>
+            </form>
+            <div id="turno-message" class="auth-message"></div>
+        </section>
+
+        <!-- SECCIÓN 2: LISTADO Y GESTIÓN DE TURNOS -->
+        <section class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h3 id="titulo-agenda" style="margin-bottom: 0; border: none; padding: 0;">📋 Agenda de Turnos</h3>
+                <button id="btn-refresh-turnos" class="btn-secondary">🔄 Actualizar</button>
+            </div>
+
+            <div class="table-responsive">
+                <table class="tabla-turnos">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Cliente</th>
+                            <th>Barbero</th>
+                            <th>Servicio</th>
+                            <th>Fecha y Hora</th>
+                            <th>Precio</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-turnos-body">
+                        <tr>
+                            <td colspan="7" class="loading">Cargando turnos agendados...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- SECCIÓN EXCLUSIVA: GESTIÓN DE USUARIOS Y STAFF (Solo Admin) -->
+        <section id="sec-gestion-usuarios" class="card" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h3 style="margin-bottom: 0; border: none; padding: 0;">👥 Gestión de Usuarios y Staff</h3>
+                <button id="btn-refresh-usuarios" class="btn-secondary">🔄 Actualizar Lista</button>
+            </div>
+
+            <!-- Formulario rápido para crear / cambiar rol -->
+            <form id="form-usuario" class="auth-form" style="margin-bottom: 20px;">
+                <input type="hidden" id="user-manage-id">
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
+                    <div class="form-group">
+                        <label for="manage-email">Email</label>
+                        <input type="email" id="manage-email" placeholder="usuario@email.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="manage-password">Contraseña</label>
+                        <input type="password" id="manage-password" placeholder="••••••••">
+                    </div>
+                    <div class="form-group">
+                        <label for="manage-rol">Rol asignado</label>
+                        <select id="manage-rol" required>
+                            <option value="cliente">Cliente</option>
+                            <option value="barbero">Barbero</option>
+                            <option value="cajero">Cajero</option>
+                            <option value="admin">Administrador</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="btn-primary" style="margin-top: 5px;">Guardar / Cambiar Rol</button>
+            </form>
+
+            <div class="table-responsive">
+                <table class="tabla-turnos">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Email</th>
+                            <th>Rol</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-usuarios-body">
+                        <tr>
+                            <td colspan="4" class="loading">Cargando usuarios...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+    
+    <!-- JS MÓDULOS DEL DASHBOARD -->
+    <script src="js/dashboard.js"></script>
+    <script src="js/turnos.js"></script>
+    <script src="js/usuarios.js"></script> <!-- Módulo exclusivo Admin -->
+</body>
+
+</html>

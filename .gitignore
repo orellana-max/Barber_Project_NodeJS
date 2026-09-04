@@ -2,3 +2,12 @@
 /node_modules
 /otros_archivos
 /pruebas.js
+
+# Ignorar dependencias y temporales
+/node_modules
+/otros_archivos
+
+# 🔒 NUNCA SUBIR VARIABLES DE ENTORNO
+.env
+.env.*
+!.env.example

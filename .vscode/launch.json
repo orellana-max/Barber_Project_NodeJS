@@ -1,0 +1,48 @@
+// El archivo .vscode/launch.json es el archivo de configuración del Depurador 
+// (Debugger) de Visual Studio Code.
+
+// Sirve para que puedas ejecutar y pausar tu código paso a paso 
+// (usando puntos de interrupción o breakpoints con el puntito rojo) 
+// directamente desde VS Code, sin tener que depender únicamente de console.log.
+
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "1. Servidor Node.js (Backend)",
+            "type": "node",
+            "request": "launch",
+            "runtimeExecutable": "${workspaceFolder}/node_modules/.bin/nodemon",
+            "program": "${workspaceFolder}/index.js",
+            "restart": true,
+            "console": "integratedTerminal",
+            "internalConsoleOptions": "neverOpen",
+            "sourceMaps": true,
+            "resolveSourceMapLocations": [
+                "${workspaceFolder}/**",
+                "!**/node_modules/**"
+            ]
+        },
+        {
+            "name": "2. Navegador Chrome (Frontend)",
+            "type": "chrome",
+            "request": "launch",
+            "url": "http://localhost:3000",
+            "webRoot": "${workspaceFolder}/public",
+            "sourceMapPathOverrides": {
+                "webpack:///./*": "${webRoot}/*",
+                "http://localhost:3000/*": "${workspaceFolder}/*"
+            }
+        }
+    ],
+    "compounds": [
+        {
+            "name": "🚀 Fullstack (Frontend + Backend)",
+            "configurations": [
+                "1. Servidor Node.js (Backend)",
+                "2. Navegador Chrome (Frontend)"
+            ],
+            "stopAll": true
+        }
+    ]
+}

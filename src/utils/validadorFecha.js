@@ -25,9 +25,16 @@ const validarFechaTurno = (fecha_hora) => {
     if (isNaN(fechaParseada.getTime())) {
         return { valido: false, error: 'La fecha ingresada no es una fecha real del calendario.' };
     }
-    // 4. Filtro de tiempo futuro (no turnos en el pasado)
+    
+    // 4. Filtro de minutos (debe ser en punto, ej: 15:00, 11:00)
+    if (fechaParseada.getMinutes() !== 0) {
+        return { valido: false, error: 'Los turnos solo pueden agendarse en horas en punto (ej: 10:00, 11:00).' };
+    }
+
+    // 5. Filtro de tiempo futuro (no turnos en el pasado)
     const ahora = new Date();
-    if (fechaParseada < ahora) {
+    // Para simplificar, si la fechaParseada es igual o anterior a la hora actual con cualquier minuto, se considera pasado.
+    if (fechaParseada <= ahora) {
         return { valido: false, error: 'No se pueden agendar o modificar turnos con fechas pasadas.' };
     }
     // Si pasó todos los filtros
